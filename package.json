@@ -1,0 +1,6 @@
+{
+  "name": "open-maps",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

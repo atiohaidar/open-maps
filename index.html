@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Open Maps: foto gedung jadi peta 3D</title>
+<meta name="claude:search" content="Prototipe peta 3D yang disusun dari foto gedung. Orang memotret gedung, mengonfirmasi gedungnya di denah OpenStreetMap, menandai empat sudut dinding, lalu gedung itu naik jadi balok 3D dengan foto di dindingnya. Ada kampus rekaan untuk mencoba tanpa keluar rumah. Mirip photo mapping atau street-level 3D map, tampilannya abu-abu hangat dan sederhana.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F4F4F0" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1A1B19" media="(prefers-color-scheme:dark)">
+<style>
+@font-face{font-family:Nunito;src:url(fonts/nunito-latin-wght-normal.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{color-scheme:light;--bg:#F4F4F0;--kartu:#FCFCFA;--redup:#E9E9E4;--garis:#DADAD3;--ink:#292925;--isi:#555650;--samar:#6B6B64;--tombol:#292925;--tombol-ink:#F4F4F0;--sage:#2E5A4C;--sage-bg:#DFE8E3;--oker:#6B4F17;--oker-bg:#F3E9CF;--gedung:#d4d3ca;--tepi:#8f8e85;--kisi:#dfdfd8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1A1B19;--kartu:#222320;--redup:#2B2C29;--garis:#3A3B37;--ink:#E6E4DC;--isi:#C4C2B9;--samar:#9A988F;--tombol:#E6E4DC;--tombol-ink:#1C1D1B;--sage:#A9CBBE;--sage-bg:#263a33;--oker:#E3C27A;--oker-bg:#3b321d;--gedung:#4b4c47;--tepi:#86867c;--kisi:#272825}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1A1B19;--kartu:#222320;--redup:#2B2C29;--garis:#3A3B37;--ink:#E6E4DC;--isi:#C4C2B9;--samar:#9A988F;--tombol:#E6E4DC;--tombol-ink:#1C1D1B;--sage:#A9CBBE;--sage-bg:#263a33;--oker:#E3C27A;--oker-bg:#3b321d;--gedung:#4b4c47;--tepi:#86867c;--kisi:#272825}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
+body{color:var(--isi);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,button,.btn,label b{font-family:Nunito,system-ui,sans-serif}
+h1,h2,p{margin:0}h1,h2{color:var(--ink);line-height:1.2;font-weight:800}h1{font-size:19px}h2{font-size:21px;overflow-wrap:anywhere}
+b{color:var(--ink)}.kecil{font-size:13px;color:var(--samar)}.angka{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:500}
+a{color:var(--ink)}
+button,.btn{font-size:15px;font-weight:700;min-height:44px;padding:9px 16px;border-radius:10px;border:1px solid var(--garis);background:var(--kartu);color:var(--ink);cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--samar)}button.utama{background:var(--tombol);color:var(--tombol-ink);border-color:var(--tombol);min-height:50px;font-size:16px;font-weight:800}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #5E8C7C;outline-offset:2px}
+input,textarea{font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+input[type=range]{padding:0;border:0;background:none;accent-color:#5E8C7C}
+.baris{display:flex;gap:8px;align-items:center}.baris>.isi{flex:1}.tumpuk{display:grid;gap:12px}
+
+#peta{position:fixed;inset:0}#peta canvas{display:block;width:100%;height:100%;touch-action:none}
+#label{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#label span{position:absolute;left:0;top:0;font:700 13px/1.2 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--kartu);border:1px solid var(--garis);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.atas{position:fixed;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.atas>*{pointer-events:auto}.merek{background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:10px 14px}
+#utara{width:44px;padding:0}#utara svg{width:22px;height:22px}
+.bawah{position:fixed;left:0;right:0;bottom:0;padding:0 calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));pointer-events:none}
+.bawah>*{pointer-events:auto}.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:12px;padding:14px;display:grid;gap:12px;max-width:440px}
+.pilih{display:grid;grid-template-columns:1fr 1fr;background:var(--redup);border-radius:10px;padding:3px}
+.pilih button{border:0;background:none;color:var(--samar);min-height:44px;border-radius:8px}.pilih button[aria-pressed=true]{background:var(--kartu);color:var(--ink)}
+.atribusi{margin:6px 2px 0;font-size:13px;color:var(--samar);max-width:440px}
+
+.layar{position:fixed;inset:0;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;z-index:5}
+.layar>header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left))}
+.layar>header h2{font-size:17px;flex:1}
+.panggung{position:relative;overflow:hidden;background:var(--redup)}
+.panel{padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));display:grid;gap:10px;align-content:start;overflow:auto;max-height:52vh;max-height:52dvh}
+.panel button.utama{width:100%}
+#kamera{background:#1C1D1B;color:#B8B8AE}#kamera h2,#kamera b{color:#F4F4F0}#kamera .panggung{background:#111210}
+#kamera button:not(.utama){background:#292A27;color:#F4F4F0;border-color:#45463f}#kamera button.utama{background:#F4F4F0;color:#1C1D1B;border-color:#F4F4F0}
+#kamera video,#kamera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none}
+#bidik{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;pointer-events:none}
+#hud{position:absolute;left:12px;right:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#hud span{background:rgba(28,29,27,.82);color:#F4F4F0;border-radius:8px;padding:4px 8px;font-size:13px}
+#tebakan{font-size:15px;min-height:46px}
+
+#denah{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#denah polygon{fill:var(--gedung);stroke:var(--tepi);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
+#denah polygon.pilih-ini{fill:#5E8C7C;stroke:var(--sage)}
+#denah .muka{stroke:var(--ink);stroke-width:5;vector-effect:non-scaling-stroke;stroke-linecap:round;pointer-events:none}
+#denah .sinar{stroke:var(--ink);stroke-width:2;stroke-dasharray:5 5;vector-effect:non-scaling-stroke;pointer-events:none}
+#denah text{font-family:Nunito,system-ui,sans-serif;font-weight:700;fill:var(--ink);text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--redup);stroke-width:.25em}
+#denah .aku,#denah .putar{cursor:grab}#denah .aku .t{fill:var(--ink);stroke:var(--kartu);stroke-width:3;vector-effect:non-scaling-stroke}#denah .putar .t{fill:var(--kartu);stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+#denah .s{fill:transparent}
+.zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:20px}
+#mini{width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid var(--garis);flex:none}
+
+#atur canvas,#atur svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#atur svg path{fill:rgba(94,140,124,.2);stroke:#fcfcfa;stroke-width:2.5;cursor:move}#atur svg .bayang{fill:none;stroke:#292925;stroke-width:5;opacity:.55;pointer-events:none}
+#atur svg g{cursor:grab}#atur svg .s{fill:transparent}#atur svg .t{fill:#5E8C7C;stroke:#fcfcfa;stroke-width:3}#atur svg g:focus{outline:none}#atur svg g:focus-visible .t{stroke:#292925}
+#atur svg text{font:700 13px Nunito,system-ui,sans-serif;fill:#fcfcfa;paint-order:stroke;stroke:#292925;stroke-width:4px;pointer-events:none}
+#atur #kaca{width:116px;height:116px;inset:auto;top:8px;border-radius:50%;border:3px solid #fcfcfa;pointer-events:none}
+#cara{display:grid;grid-template-columns:1fr 1fr;gap:8px}#cara button{display:grid;gap:1px;padding:8px 10px;font-weight:600;font-size:13px;color:var(--samar)}#cara button .angka{font-size:18px;color:var(--ink)}
+#cara button[aria-pressed=true]{border:2px solid #5E8C7C;background:var(--sage-bg);color:var(--sage)}
+.catatan{background:var(--oker-bg);color:var(--oker);border-radius:10px;padding:9px 12px;font-size:14px}
+#pakai{width:104px;flex:none;text-align:right}
+
+dialog{border:1px solid var(--garis);border-radius:12px;background:var(--bg);color:var(--isi);padding:16px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto}
+dialog::backdrop{background:rgba(20,21,19,.5)}dialog .kepala{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#daftar{display:grid;gap:8px}#daftar div{display:flex;gap:10px;align-items:center;background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:8px}#daftar img{width:84px;height:56px;object-fit:cover;border-radius:6px;flex:none}#daftar p{flex:1}
+#kabar{position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));width:max-content;max-width:calc(100vw - 24px);background:#292A27;color:#F4F4F0;border-radius:10px;padding:10px 14px;font-size:14px}
+@media(min-width:860px) and (min-height:480px){.layar{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}.layar>header{grid-column:1/-1}.panel{max-height:none;padding:20px}}
+@media(max-height:520px) and (orientation:landscape){.layar{grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr)}.layar>header{grid-column:1/-1}.panel{max-height:none}.kartu{max-width:340px}}
+</style>
+</head>
+<body>
+<main id="peta"><canvas id="k3d" aria-label="Peta 3D. Geser untuk memutar, cubit untuk memperbesar, tap gedung untuk detail."></canvas><div id="label" aria-hidden="true"></div></main>
+
+<div class="atas" id="atas">
+  <div class="merek"><h1>Open Maps</h1></div>
+  <div class="baris"><button id="utara" aria-label="Hadapkan peta ke utara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 6 14h12z" fill="#9E4A3B"/><path d="M12 22 6 14h12z" fill="currentColor" opacity=".35"/></svg></button><button id="bukaMenu">Menu</button></div>
+</div>
+
+<div class="bawah" id="bawah">
+  <div class="kartu">
+    <div class="pilih" role="group" aria-label="Pilih peta"><button id="mContoh" aria-pressed="true">Kampus contoh</button><button id="mNyata" aria-pressed="false">Sekitarku</button></div>
+    <p id="ringkas" aria-live="polite">Menyiapkan peta…</p>
+    <button class="utama" id="aksi" disabled>Foto gedung</button>
+    <button id="aksi2" hidden>Isi lokasi sendiri</button>
+  </div>
+  <p class="atribusi" id="atribusi"></p>
+</div>
+
+<section class="layar" id="kamera" hidden aria-label="Kamera">
+  <header><button data-tutup>Batal</button><h2>Foto gedung</h2><button id="pindah" hidden>Pindah titik</button></header>
+  <div class="panggung"><video id="video" playsinline muted hidden></video><canvas id="tiruan" hidden></canvas>
+    <svg id="bidik" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 2v14M23 30v14M2 23h14M30 23h14" stroke="#1C1D1B" stroke-width="5"/><path d="M23 2v14M23 30v14M2 23h14M30 23h14" stroke="#F4F4F0" stroke-width="2.5"/></svg>
+    <div id="hud" class="angka"></div></div>
+  <div class="panel"><p id="tebakan" aria-live="polite"></p><button class="utama" id="jepret">Ambil foto</button><button id="galeri">Pilih foto dari galeri</button></div>
+</section>
+
+<section class="layar" id="yakin" hidden aria-label="Konfirmasi gedung">
+  <header><button data-tutup>Batal</button><h2>Cek gedungnya</h2></header>
+  <div class="panggung"><svg id="denah" role="group" aria-label="Denah gedung di sekitar titik foto"></svg><div class="zoom"><button id="zMasuk" aria-label="Perbesar">+</button><button id="zKeluar" aria-label="Perkecil">−</button></div></div>
+  <div class="panel"><div class="baris"><img id="mini" alt="Foto yang baru diambil"><div class="isi"><h2 id="tanya"></h2><p class="kecil" id="tanyaKet"></p></div></div>
+    <button class="utama" id="ya">Ya, ini gedungnya</button>
+    <p class="kecil">Bukan? Tap gedung yang benar di denah. Titik hitam dan lingkaran putih bisa digeser kalau posisi atau arahnya meleset.</p></div>
+</section>
+
+<section class="layar" id="atur" hidden aria-label="Pasang foto ke dinding">
+  <header><button id="balik">Kembali</button><h2>Pasang ke dinding</h2></header>
+  <div class="panggung" id="panggungAtur"><canvas id="fotoAtur"></canvas><svg id="gagang" aria-label="Empat sudut dinding"></svg><canvas id="kaca" width="232" height="232" hidden></canvas></div>
+  <div class="panel">
+    <p>Geser empat titik ke sudut dinding: dua di atap, dua di kaki gedung.</p>
+    <div class="baris"><button id="dKiri" aria-label="Dinding sebelumnya">‹</button><p class="isi" id="dNama" style="text-align:center"></p><button id="dKanan" aria-label="Dinding berikutnya">›</button></div>
+    <div id="cara" role="group" aria-label="Cara menghitung tinggi"><button id="cBentuk"><span>Dari bentuk dinding</span><span class="angka"></span></button><button id="cSensor"><span>Dari jarak dan sudut</span><span class="angka"></span></button></div>
+    <label class="baris"><b class="isi">Tinggi yang dipakai (meter)</b><input id="pakai" class="angka" type="number" inputmode="decimal" min="2" max="700" step="0.1"></label>
+    <p class="catatan" id="ragu" hidden></p>
+    <button class="utama" id="tempel">Tempel ke dinding</button>
+  </div>
+</section>
+
+<dialog id="info"><div class="tumpuk"><div class="kepala"><h2 id="iNama"></h2><button data-tutup-dialog>Tutup</button></div><p id="iTinggi"></p><label class="tumpuk" style="gap:4px"><b>Nama gedung</b><input id="iUbah" maxlength="80" autocomplete="off"></label><div id="daftar"></div></div></dialog>
+
+<dialog id="menu"><div class="tumpuk"><div class="kepala"><h2>Menu</h2><button data-tutup-dialog>Tutup</button></div>
+  <button id="simpan">Simpan peta ke file</button>
+  <button id="gabung">Gabungkan file peta dari teman</button>
+  <button id="denahUlang">Muat denah di tempat lain</button>
+  <label class="tumpuk" style="gap:4px"><b>Bidang pandang kamera: <span id="fovNilai" class="angka"></span></b><input id="fov" type="range" min="45" max="95" step="1"><span class="kecil">Sisi panjang foto. Kebanyakan kamera utama HP sekitar 65 sampai 70 derajat.</span></label>
+  <button id="hapus">Hapus semua foto di peta ini</button>
+  <p class="kecil">Foto dan posisimu disimpan di browser ini saja. Saat memuat denah, titik yang dibulatkan sekitar 100 meter dikirim ke server OpenStreetMap Overpass. Yang disimpan hanya potongan dindingnya, bukan foto utuh.</p>
+</div></dialog>
+
+<dialog id="manual"><div class="tumpuk"><div class="kepala"><h2>Muat denah</h2><button data-tutup-dialog>Tutup</button></div>
+  <p id="mPesan" class="catatan" hidden></p>
+  <label class="tumpuk" style="gap:4px"><b>Lintang, bujur</b><input id="koordinat" placeholder="-6.9731, 107.6303" autocomplete="off"></label>
+  <button class="utama" id="mMuat">Muat denah di titik ini</button>
+  <details><summary>Kalau gagal, tempel datanya sendiri</summary><div class="tumpuk" style="margin-top:10px"><p>Buka <a id="mTaut" target="_blank" rel="noopener noreferrer">data gedung dari Overpass</a>, salin semua isinya, lalu tempel di sini.</p><textarea id="mIsi" rows="4" aria-label="Jawaban Overpass"></textarea><button id="mTempel">Pakai data ini</button></div></details>
+</div></dialog>
+
+<input type="file" id="fFoto" accept="image/*" hidden><input type="file" id="fPeta" accept=".json,application/json" hidden>
+<div id="kabar" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
