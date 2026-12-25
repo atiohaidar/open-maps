@@ -3,7 +3,7 @@ import { Peta3D } from './peta3d.js';
 import { mulaiPeta } from './pelukis.js';
 import { olahFoto, potong, sudutDinding } from './olah.js';
 import { KameraContoh, denahContoh, ASAL, TITIK, arahKeTuju, ASLI } from './contoh.js';
-import { ambilDenah, bacaOverpass, kueri, SERVER } from './osm.js';
+import { ambilDenah, bacaOverpass, kueri, server } from './osm.js';
 import { Sensor, posisiSekali } from './sensor.js';
 import { ambil, taruh, buang } from './simpan.js';
 import { bacaExif } from './exif.js';
@@ -126,13 +126,13 @@ function terimaDenah(baru, asal, lat, lon) {
   gambarPeta(); peta.keSemua(baru); simpan(); taruh('mode', 'nyata');
   kabar(n ? `${n} gedung dimuat dari OpenStreetMap.` : 'Denah di titik ini sudah ada.');
 }
-const pesanGagal = e => e?.kosong ? 'Belum ada gedung di OpenStreetMap sekitar titik ini.' : DI_CLAUDE ? 'Halaman Claude menutup akses ke server denah. Buka datanya lewat tautan di bawah, lalu tempel isinya.' : e?.code === 1 ? 'Izin lokasi ditolak. Isi titiknya sendiri, atau izinkan lokasi di pengaturan browser.' : e?.code ? 'GPS belum dapat posisi. Coba di tempat terbuka, atau isi titiknya sendiri.' : 'Server denah belum menjawab. Coba lagi sebentar lagi.';
+const pesanGagal = e => e?.kosong ? 'Belum ada gedung di OpenStreetMap sekitar titik ini.' : DI_CLAUDE ? 'Halaman Claude menutup akses ke server denah. Buka datanya lewat tautan di bawah, lalu tempel isinya.' : e?.code === 1 ? 'Izin lokasi ditolak. Isi titiknya sendiri, atau izinkan lokasi di pengaturan browser.' : e?.code ? 'GPS belum dapat posisi. Coba di tempat terbuka, atau isi titiknya sendiri.' : 'Server denah sedang penuh atau belum menjawab. Coba lagi beberapa menit lagi.';
 function bukaManual(pesan) { $('mPesan').textContent = pesan ?? ''; $('mPesan').hidden = !pesan; if (DI_CLAUDE) $('manual').querySelector('details').open = true; tautManual(); if (!$('manual').open) $('manual').showModal(); }
 function titikManual() {
   const m = $('koordinat').value.trim().match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/); if (!m) return null;
   const lat = +m[1], lon = +m[2]; return Math.abs(lat) <= 85 && Math.abs(lon) <= 180 ? { lat, lon } : null;
 }
-function tautManual() { const t = titikManual(), a = $('mTaut'); if (t) a.href = `${SERVER[1]}?data=${encodeURIComponent(kueri(+t.lat.toFixed(3), +t.lon.toFixed(3), 300))}`; else a.removeAttribute('href'); }
+function tautManual() { const t = titikManual(), a = $('mTaut'); if (t) a.href = `${server(t.lat, t.lon)[0]}?data=${encodeURIComponent(kueri(+t.lat.toFixed(3), +t.lon.toFixed(3), 300))}`; else a.removeAttribute('href'); }
 async function sibuk(tombol, teks, kerja) { const lama = tombol.textContent; tombol.disabled = true; tombol.textContent = teks; try { return await kerja(); } finally { tombol.disabled = false; if (tombol.textContent === teks) tombol.textContent = lama; } }
 
 // ---------- Kamera ----------

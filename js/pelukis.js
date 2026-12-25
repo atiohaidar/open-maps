@@ -13,11 +13,11 @@ export function lukisDunia(x, w, h, { mata, basis: b, f }, muka) {
   }
 }
 function lukisGambar(x, { titik: [a, b0, c, d], gambar }, mata, foto, b) {
-  const W = gambar.naturalWidth || gambar.width, H = gambar.naturalHeight || gambar.height, N = 14, di = (u, atas) => { const p = atas ? d : a, q = atas ? c : b0; return G.duniaKePiksel(p.map((v, i) => v + (q[i] - v) * u), mata, foto, b); }; if (!W) return;
+  const W = gambar.naturalWidth || gambar.width, H = gambar.naturalHeight || gambar.height, N = 24, di = (u, atas) => { const p = atas ? d : a, q = atas ? c : b0; return G.duniaKePiksel(p.map((v, i) => v + (q[i] - v) * u), mata, foto, b); }; if (!W) return;
   for (let i = 0; i < N; i++) {
     const u0 = i / N, u1 = (i + 1) / N, A = di(u0, true), B = di(u1, true), C = di(u1, false), D = di(u0, false); if (!A || !B || !C || !D || Math.abs(B[0] - A[0]) < 0.05) continue;
     x.save(); x.beginPath(); x.moveTo(A[0] - (i ? 1 : 0), A[1]); x.lineTo(B[0], B[1]); x.lineTo(C[0], C[1]); x.lineTo(D[0] - (i ? 1 : 0), D[1]); x.closePath(); x.clip();
-    const lw = W / N; x.transform((B[0] - A[0]) / lw, (B[1] + C[1] - A[1] - D[1]) / 2 / lw, (D[0] - A[0]) / H, (D[1] - A[1]) / H, A[0], A[1]); const e = i ? Math.min(u0 * W, lw * 0.3) : 0; x.drawImage(gambar, u0 * W - e, 0, lw + e, H, -e, 0, lw + e, H); x.restore();
+    const lw = W / N, e = lw * 0.6, kiri = Math.min(u0 * W, e), kanan = Math.min(W - u1 * W, e); x.transform(((B[0] - A[0]) + (C[0] - D[0])) / 2 / lw, (B[1] + C[1] - A[1] - D[1]) / 2 / lw, (D[0] - A[0]) / H, (D[1] - A[1]) / H, A[0], A[1]); x.drawImage(gambar, u0 * W - kiri, 0, lw + kiri + kanan, H, -kiri, 0, lw + kiri + kanan, H); x.restore();
   }
 }
 export const redupkan = (warna, k) => { const n = parseInt(warna.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(Math.max(0, Math.min(255, v * k)))).join()})`; };

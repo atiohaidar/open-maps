@@ -38,7 +38,7 @@ Diuji di 180 foto buatan komputer dari empat kota acak yang tidak dipakai saat m
 - Gedung dianggap berdinding tegak dan beratap datar. Lubang di tengah gedung diabaikan.
 - Atap harus masuk foto supaya tingginya ketemu. Pohon besar di depan gedung bisa mengecoh.
 - Browser tidak memberi tahu bidang pandang kamera, jadi dipakai 67 derajat. Bisa diubah di Menu.
-- Server Overpass publik dipakai untuk mencoba. Kalau dipakai banyak orang, siapkan data denah sendiri.
+- Denah diambil dari server Overpass umum, yang bisa penuh sewaktu-waktu. Kalau dipakai banyak orang, siapkan data denah sendiri.
 
 ## Kredit
 

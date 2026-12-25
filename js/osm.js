@@ -1,7 +1,9 @@
 // Mengambil denah gedung dari OpenStreetMap lewat Overpass API.
 import { keMeter, rapikan, luas } from './geo.js';
 
-export const SERVER = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter'];
+// Server umum yang boleh dipakai aplikasi ringan. Yang khusus Asia dicoba dulu karena paling longgar.
+const ASIA = 'https://ovp.dresel.systems/api-as/interpreter', DUNIA = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter'];
+export const server = (lat, lon) => lon > 60 && lat > -11.5 ? [ASIA, ...DUNIA] : DUNIA;
 
 export function kueri(lat, lon, radius) {
   const a = `(around:${radius},${lat},${lon})`;
@@ -43,6 +45,7 @@ export function bacaOverpass(data, asal) {
   if (!data || !Array.isArray(data.elements)) throw new Error('Isinya bukan jawaban Overpass.');
   const gedung = [], anggota = new Set();
   const tambah = (id, titik, tag) => {
+    if (tag?.building === 'roof' || tag?.building === 'no') return; // kanopi, bukan gedung
     const ring = rapikan(titik.map(p => keMeter(asal, p.lat, p.lon)));
     if (!ring || luas(ring) < 6) return;
     gedung.push({ id, nama: String(tag?.name || tag?.['addr:housename'] || '').slice(0, 80), ring, ...tinggiTag(tag) });
@@ -61,7 +64,7 @@ export async function ambilDenah(lat, lon, asal = { lat, lon }, radius = 300) {
   // Titik dibulatkan sekitar 100 meter, jadi server tidak menerima posisi persis.
   const la = +lat.toFixed(3), lo = +lon.toFixed(3);
   let salah;
-  for (const url of SERVER) {
+  for (const url of server(la, lo)) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 28000);
     try {
       const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: kueri(la, lo, radius) }), signal: stop.signal });
