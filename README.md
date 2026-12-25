@@ -1,6 +1,6 @@
 # Open Maps, prototipe browser
 
-Foto gedung, konfirmasi gedungnya, tandai empat sudut dindingnya, lalu gedung itu jadi balok 3D dengan foto di dindingnya. Semuanya rumus geometri di browser. Tidak ada AI, tidak ada layanan Google, tidak ada server sendiri.
+Potret gedung beruntun. Tiap foto dicocokkan sendiri ke gedung di denah OpenStreetMap, lalu gedung itu jadi balok 3D dengan foto di dindingnya. Tebakan yang ragu berwarna kuning di peta dan bisa dibenerin belakangan. Semuanya rumus geometri di browser. Tidak ada AI, tidak ada layanan Google, tidak ada server sendiri.
 
 ## Menjalankan
 
@@ -10,19 +10,33 @@ Foto gedung, konfirmasi gedungnya, tandai empat sudut dindingnya, lalu gedung it
 
 ## Cara kerjanya
 
-1. **Potret** (`js/sensor.js`): simpan posisi GPS, arah kompas, dan kemiringan saat foto diambil.
-2. **Tebak gedung** (`js/geo.js`, `tebakGedung`): tarik garis dari posisi ke arah foto. Dinding luar pertama yang kena jadi tebakan. Kalau meleset, tap gedung lain atau geser titik dan arahnya.
-3. **Luruskan foto** (`luruskan`): empat sudut dinding menentukan homografi, lalu foto diluruskan jadi persegi panjang.
-4. **Hitung tinggi**, dua cara:
-   - `tinggiBentuk`: lebar dinding dari denah dikali perbandingan tinggi dan lebar dinding di foto setelah perspektif dihitung. Tidak bergantung GPS dan kompas. Ini bawaannya.
-   - `tinggiSensor`: jarak x (tan sudut ke atap - tan sudut ke kaki gedung).
-5. **Gabungkan** (`fotoTerbaik`): satu dinding dengan banyak foto memakai yang paling lurus menghadap, atau yang terbaru kalau hampir sama. File peta dari orang lain bisa digabung lewat Menu.
+1. **Potret** (`js/sensor.js`): simpan foto, posisi GPS, arah kompas, dan kemiringan. Kamera langsung siap lagi.
+2. **Antrean** (`js/app.js`, `js/pekerja.js`): foto diproses satu per satu di Web Worker. Antrean disimpan, jadi lanjut lagi kalau halaman ditutup.
+3. **Tebak dan cocokkan** (`js/cocok.js`): beberapa gedung di sekitar arah kamera dicoba. Baloknya digambar di atas foto, lalu posisi, arah, dan tingginya digeser sampai garis atap, garis tegak, dan batas langitnya pas dengan garis di foto. Gedung dengan nilai tertinggi menang.
+4. **Tandai yang ragu** (`js/olah.js`, `BATAS`): kalau nilainya rendah, dua gedung hampir seri, atau GPS jelek, gedungnya berwarna kuning.
+5. **Luruskan foto** (`luruskan`): tiap dinding yang terlihat dipotong dari foto dan diluruskan. Dinding yang tertutup gedung lain dilewati.
+6. **Benerin belakangan:** pindah gedung mencocokkan ulang fotonya ke gedung yang dipilih. Rapikan sudut memakai empat titik yang digeser sendiri.
+7. **Gabungkan** (`fotoTerbaik`): satu dinding dengan banyak foto memakai yang yakin dan paling lurus. File peta orang lain bisa digabung lewat Menu.
+
+Kalau WebGL mati, petanya dilukis di kanvas biasa (`js/pelukis.js`).
+
+## Seberapa tepat
+
+Diuji di 180 foto buatan komputer dari empat kota acak yang tidak dipakai saat menyetel, dengan GPS meleset 4 m per sumbu, kompas 8°, kemiringan 1°, dan bidang pandang 3% (simpangan baku).
+
+| | Sensor saja | Dicocokkan otomatis |
+| --- | --- | --- |
+| Gedung tebakan benar | 86% | 91% |
+| Letak foto di dinding meleset (median) | 35% lebar dinding | 5% lebar dinding |
+| Tinggi meleset (median) | tidak dihitung | 5,3% |
+
+29% foto ditandai ragu. Dari yang tidak ditandai, 3% tetap salah gedung. Foto buatan lebih bersih daripada foto asli, jadi angka di lapangan kemungkinan lebih jelek.
 
 ## Batasnya
 
 - Denah harus sudah ada di OpenStreetMap, dan lebar gedungnya harus benar.
 - Gedung dianggap berdinding tegak dan beratap datar. Lubang di tengah gedung diabaikan.
-- Satu foto untuk satu dinding, dan keempat sudutnya sebaiknya masuk foto.
+- Atap harus masuk foto supaya tingginya ketemu. Pohon besar di depan gedung bisa mengecoh.
 - Browser tidak memberi tahu bidang pandang kamera, jadi dipakai 67 derajat. Bisa diubah di Menu.
 - Server Overpass publik dipakai untuk mencoba. Kalau dipakai banyak orang, siapkan data denah sendiri.
 

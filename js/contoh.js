@@ -3,7 +3,8 @@
 // lalu "difoto" oleh kamera tiruan dengan GPS dan kompas yang sengaja dibuat meleset.
 import * as THREE from '../lib/three.module.min.js';
 import { balok, ke3 } from './bentuk.js';
-import { dinding, basis, rapikan, pusat } from './geo.js';
+import { dinding, basis, rapikan, pusat, fokus } from './geo.js';
+import { lukisDunia, mukaBalok } from './pelukis.js';
 
 const putar = ([x, y]) => { const c = Math.cos(0.2), s = Math.sin(0.2); return [c * x - s * y, s * x + c * y]; };
 const kotak = (cx, cy, l, p) => [[cx - l / 2, cy - p / 2], [cx + l / 2, cy - p / 2], [cx + l / 2, cy + p / 2], [cx - l / 2, cy + p / 2]];
@@ -33,6 +34,12 @@ export const TITIK = [
   T(12, -8, 'c3', [-3.6, -2.2], -8, 0.9),
   T(-1, -31, 'c4', [2.4, 3.8], 6, -0.7),
   T(12, 14, 'c10', [-3, 3.4], -5, 1),
+  T(10, -34, 'c6', [2.8, -3], 6, 0.6),
+  T(-64, 34, 'c8', [-2.6, 2.4], -4, -0.5),
+  T(-16, 76, 'c1', [3.4, 2], 7, 0.4),
+  T(74, 22, 'c3', [-2.2, 3.6], 5, -0.8),
+  T(52, -4, 'c9', [3, -2.4], -6, 0.7),
+  T(-24, 48, 'c2', [2.5, -3.2], 4, -0.4),
 ];
 export function arahKeTuju(titik) {
   const g = ASLI.find(a => a.id === titik.tuju), p = pusat(g.ring), d = [p[0] - titik.posisi[0], p[1] - titik.posisi[1]];
@@ -78,26 +85,39 @@ function mukaGedung(g, w, i) {
   return tex;
 }
 
+const POHON = [[-26, 34], [27, 40], [-33, 42], [-34, 2], [-36, -12], [30, -4], [-31, -52], [21, -46], [34, -52], [-30, 60], [70, 14], [74, -40], [-66, -10], [-66, 30]].map(putar);
+
 export class KameraContoh {
-  constructor(kanvas) {
+  // hiasan: dipakai uji untuk membuat dunia lain (gedung, langit, penghalang).
+  constructor(kanvas, { gedung = ASLI, latar = null, pohon = POHON, benda = [] } = {}) {
     this.kanvas = kanvas;
-    this.r = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true, preserveDrawingBuffer: true });
+    this.tekstur = new Map(); const muka = (g, i) => { const k = `${g.id}:${i}`; if (!this.tekstur.has(k)) this.tekstur.set(k, mukaGedung(g, dinding(g.ring, i), i)); return this.tekstur.get(k); };
+    try { this.r = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true, preserveDrawingBuffer: true }); } catch {
+      // Tanpa WebGL: gedungnya dilukis di kanvas biasa, tanpa pohon.
+      this.muka = gedung.flatMap(g => mukaBalok(g.ring, g.tinggi, { dinding: g.cat, atap: '#a7a49a', gambar: i => muka(g, i).image })); return;
+    }
     this.r.setPixelRatio(1);
     const s = this.s = new THREE.Scene();
-    s.background = new THREE.Color('#bcd0da'); s.fog = new THREE.Fog('#d5dcdc', 90, 420);
+    s.background = latar ?? new THREE.Color('#bcd0da'); s.fog = new THREE.Fog('#d5dcdc', 90, 420);
     s.add(new THREE.HemisphereLight('#ffffff', '#a8a48f', 2.1));
     const m = new THREE.DirectionalLight('#fff3dc', 1.7); m.position.set(-60, 90, 70); s.add(m);
     const datar = (warna, l, p, x, y, z) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(l, p), new THREE.MeshLambertMaterial({ color: warna })); o.rotation.x = -Math.PI / 2; o.rotation.z = 0.2; o.position.copy(ke3(...putar([x, y]), z)); s.add(o); };
     datar('#93a27b', 1600, 1600, 0, 0, -0.06); datar('#c9c4b6', 66, 74, 0, -4, 0.01); datar('#7d7e7b', 300, 8, 0, 86, 0.02); datar('#7d7e7b', 8, 300, -72, 0, 0.02);
-    for (const g of ASLI) s.add(balok(g.ring, g.tinggi, i => new THREE.MeshLambertMaterial({ map: mukaGedung(g, dinding(g.ring, i), i) }), new THREE.MeshLambertMaterial({ color: '#a7a49a' })));
+    for (const g of gedung) s.add(balok(g.ring, g.tinggi, i => new THREE.MeshLambertMaterial({ map: muka(g, i) }), new THREE.MeshLambertMaterial({ color: '#a7a49a' })));
     const batang = new THREE.MeshLambertMaterial({ color: '#6b533d' }), daun = [new THREE.MeshLambertMaterial({ color: '#5f7d4c' }), new THREE.MeshLambertMaterial({ color: '#6f8c55' })];
-    [[-26, 34], [27, 40], [-33, 42], [-34, 2], [-36, -12], [30, -4], [-31, -52], [21, -46], [34, -52], [-30, 60], [70, 14], [74, -40], [-66, -10], [-66, 30]].forEach(([x, y], i) => {
-      const p = putar([x, y]), t = 2 + (i % 3) * 0.5, b = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, t, 7), batang), d = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 + (i % 4) * 0.3, 1), daun[i % 2]);
+    pohon.forEach((p, i) => {
+      const t = 2 + (i % 3) * 0.5, b = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, t, 7), batang), d = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 + (i % 4) * 0.3, 1), daun[i % 2]);
       b.position.copy(ke3(...p, t / 2)); d.position.copy(ke3(...p, t + 1.2)); s.add(b, d);
     });
+    for (const b of benda) { const o = new THREE.Mesh(new THREE.BoxGeometry(b.l, b.t, b.p), new THREE.MeshLambertMaterial({ color: b.warna })); o.position.copy(ke3(b.x, b.y, b.t / 2)); o.rotation.y = b.putar ?? 0; s.add(o); }
     this.c = new THREE.PerspectiveCamera(60, 1, 0.3, 700);
   }
   gambar(posisi, pose, fovPanjang, w, h) {
+    if (!this.r) {
+      this.kanvas.width = w; this.kanvas.height = h; const x = this.kanvas.getContext('2d'), b = basis(pose), f = fokus(w, h, fovPanjang), cakrawala = h / 2 + f * Math.tan(pose.dongak * Math.PI / 180);
+      x.fillStyle = '#bcd0da'; x.fillRect(0, 0, w, h); x.fillStyle = '#a9ad8f'; x.fillRect(0, cakrawala, w, h * 3);
+      lukisDunia(x, w, h, { mata: [...posisi, 1.6], basis: b, f }, this.muka.filter(m => m.atap ? false : (posisi[0] - m.tengah[0]) * m.normal[0] + (posisi[1] - m.tengah[1]) * m.normal[1] > 0)); return;
+    }
     if (this.kanvas.width !== w || this.kanvas.height !== h) this.r.setSize(w, h, false);
     const t = Math.tan(fovPanjang * Math.PI / 360) * h / Math.max(w, h);
     this.c.fov = 2 * Math.atan(t) * 180 / Math.PI; this.c.aspect = w / h; this.c.updateProjectionMatrix();

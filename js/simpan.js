@@ -11,3 +11,4 @@ const jalan = (mode, f) => buka().then(db => new Promise((ya, tidak) => {
 }));
 export const ambil = k => jalan('readonly', s => s.get(k)).catch(() => undefined);
 export const taruh = (k, v) => jalan('readwrite', s => s.put(v, k)).then(() => true, () => false);
+export const buang = k => jalan('readwrite', s => s.delete(k)).then(() => true, () => false);

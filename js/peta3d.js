@@ -21,7 +21,7 @@ export class Peta3D {
     this.k.addEventListener('start', () => { this.terbangKe = null; });
     this.s.add(new THREE.HemisphereLight('#ffffff', '#bdbbae', 2.3));
     const m = new THREE.DirectionalLight('#ffffff', 1.3); m.position.set(-70, 120, 60); this.s.add(m);
-    this.polos = new THREE.MeshLambertMaterial(); this.atap = new THREE.MeshLambertMaterial(); this.garis = new THREE.LineBasicMaterial();
+    this.polos = new THREE.MeshLambertMaterial(); this.atap = new THREE.MeshLambertMaterial(); this.kuning = new THREE.MeshLambertMaterial(); this.garis = new THREE.LineBasicMaterial();
     this.tanah = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshBasicMaterial()); this.tanah.rotation.x = -Math.PI / 2; this.tanah.position.y = -0.08; this.s.add(this.tanah);
     this.warnai();
     matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => this.warnai());
@@ -36,7 +36,7 @@ export class Peta3D {
   }
   warnai() {
     const g = warna('--gedung') || '#d4d3ca', b = warna('--bg') || '#F4F4F0';
-    this.polos.color.set(g); this.atap.color.set(g).offsetHSL(0, 0, 0.03); this.garis.color.set(warna('--tepi') || '#8f8e85');
+    this.polos.color.set(g); this.atap.color.set(g).offsetHSL(0, 0, 0.03); this.kuning.color.set(warna('--ragu') || '#e2b653'); this.garis.color.set(warna('--tepi') || '#8f8e85');
     this.s.background = new THREE.Color(b); this.s.fog = new THREE.Fog(b, 500, 1800); this.tanah.material.color.set(b);
     if (this.kisi) { this.s.remove(this.kisi); buang(this.kisi, true); }
     this.kisi = new THREE.GridHelper(1200, 60, warna('--kisi') || '#dfdfd8', warna('--kisi') || '#dfdfd8'); this.kisi.position.y = -0.04; this.s.add(this.kisi);
@@ -59,18 +59,18 @@ export class Peta3D {
   hapus(id) { const o = this.isi.get(id); if (o) { this.s.remove(o); buang(o); o.userData.bahan.forEach(b => { b.map?.dispose(); b.dispose(); }); this.isi.delete(id); } this.tag.get(id)?.el.remove(); this.tag.delete(id); }
   kosongkan() { [...this.isi.keys()].forEach(id => this.hapus(id)); this.minta(); }
   // fotoDinding: Map nomor dinding -> data URL
-  taruh(g, tinggi, fotoDinding, { nama, tumbuhDari } = {}) {
-    this.hapus(g.id);
+  taruh(g, tinggi, fotoDinding, { nama, tumbuhDari, ragu } = {}) {
+    this.hapus(g.id); const polos = ragu ? this.kuning : this.polos;
     const bahan = [];
     const o = balok(g.ring, tinggi, i => {
-      const url = fotoDinding?.get(i); if (!url) return this.polos;
-      const m = new THREE.MeshBasicMaterial({ color: this.polos.color.clone(), side: THREE.FrontSide }); bahan.push(m);
+      const url = fotoDinding?.get(i); if (!url) return polos;
+      const m = new THREE.MeshBasicMaterial({ color: polos.color.clone(), side: THREE.FrontSide }); bahan.push(m);
       new THREE.TextureLoader().load(url, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; m.map = tex; m.color.set('#ffffff'); m.needsUpdate = true; this.minta(); });
       return m;
-    }, this.atap, this.garis);
+    }, ragu ? this.kuning : this.atap, this.garis);
     o.userData = { id: g.id, bahan }; this.isi.set(g.id, o); this.s.add(o);
     if (nama) {
-      const el = document.createElement('span'); el.textContent = nama; this.label.append(el);
+      const el = document.createElement('span'); el.textContent = nama; el.classList.toggle('ragu', !!ragu); this.label.append(el);
       this.tag.set(g.id, { el, titik: ke3(...pusat(g.ring), tinggi + 2) });
     }
     if (tumbuhDari && !pelan()) { const a = tumbuhDari / tinggi; o.scale.y = a; this.gerak.push({ lama: 900, jalan: x => { o.scale.y = a + (1 - a) * x; } }); }
@@ -107,7 +107,7 @@ export class Peta3D {
     if (!gedung.length) return;
     const xs = gedung.flatMap(g => g.ring.map(p => p[0])), ys = gedung.flatMap(g => g.ring.map(p => p[1]));
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const j = Math.min(420, Math.max(x1 - x0, y1 - y0)) * (this.c.aspect < 1 ? 1.5 : 0.85) + 20, m = ke3((x0 + x1) / 2, (y0 + y1) / 2, 0), p = m.clone().add(new THREE.Vector3(-0.42 * j, 0.62 * j, 0.78 * j));
+    const j = Math.min(420, Math.max(x1 - x0, y1 - y0)) * (this.c.aspect < 1 ? 1.85 : 0.85) + 20, m = ke3((x0 + x1) / 2, (y0 + y1) / 2, 0), p = m.clone().add(new THREE.Vector3(-0.42 * j, 0.62 * j, 0.78 * j));
     if (langsung) { this.c.position.copy(p); this.k.target.copy(m); this.minta(); } else this.terbang(p, m);
   }
   keUtara() { const t = this.k.target, d = this.c.position.clone().sub(t), r = Math.hypot(d.x, d.z); this.terbang(new THREE.Vector3(t.x, this.c.position.y, t.z + r), t.clone()); }
